@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="theme-color" content="#0c0c0c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="פינקלשטיין">
+<title>פינקלשטיין ✦</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;margin:0;padding:0}
+body{font-family:'Heebo',sans-serif;background:#0c0c0c;color:#e8dcc8;direction:rtl;max-width:430px;margin:0 auto;min-height:100vh}
+::-webkit-scrollbar{width:0;height:0}
+input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none}
+button:active{opacity:.7}
+input,textarea,button{font-family:'Heebo',sans-serif}
+
+/* Layout */
+#app{display:flex;flex-direction:column;min-height:100vh}
+.header{background:#161616;border-bottom:1px solid #242424;padding:18px 18px 14px;position:sticky;top:0;z-index:100}
+.tabs{display:flex;background:#161616;border-bottom:1px solid #242424;position:sticky;top:112px;z-index:99}
+.tab-btn{flex:1;padding:11px 0;border:none;cursor:pointer;background:transparent;color:#555;font-size:11px;font-weight:400;border-bottom:2px solid transparent;font-family:'Heebo',sans-serif;transition:color .2s}
+.tab-btn.active{color:#c9a96e;font-weight:700;border-bottom-color:#c9a96e}
+.content{flex:1;overflow-y:auto;padding-bottom:30px}
+
+/* Components */
+.card{background:#161616;border:1px solid #242424;border-radius:12px;padding:14px 15px;margin-bottom:10px}
+.pill{background:#161616;border:1px solid #242424;border-radius:20px;padding:7px 13px;font-size:11px;cursor:pointer;display:inline-flex;align-items:center;gap:5px;white-space:nowrap;color:#555;font-family:'Heebo',sans-serif}
+.pill.active{background:#c9a96e;color:#0c0c0c;border-color:#c9a96e;font-weight:700}
+.pill.done{color:#2ecc71;border-color:#2ecc71}
+.task-row{display:flex;align-items:flex-start;gap:11px;padding:13px 14px;margin-bottom:6px;background:#161616;border:1px solid #242424;border-radius:10px;cursor:pointer;transition:background .15s}
+.task-row.done{background:#0e160e;border-color:#1a2e1a}
+.check{width:20px;height:20px;border-radius:5px;flex-shrink:0;margin-top:1px;border:2px solid #3a3a3a;background:transparent;display:flex;align-items:center;justify-content:center;transition:all .2s}
+.check.done{background:#2ecc71;border-color:#2ecc71;color:#fff;font-size:11px}
+.task-text{font-size:13px;line-height:1.55;color:#e8dcc8;flex:1}
+.task-text.done{color:#555;text-decoration:line-through}
+.progress-bar{background:#242424;border-radius:99px;overflow:hidden}
+.progress-fill{height:100%;border-radius:99px;transition:width .35s ease}
+.input{background:#0c0c0c;border:1px solid #242424;border-radius:6px;padding:8px 11px;color:#e8dcc8;font-size:13px;font-family:'Heebo',sans-serif;outline:none;width:100%}
+.input:focus{border-color:#c9a96e}
+.btn-gold{background:#c9a96e;border:none;border-radius:6px;padding:8px;color:#0c0c0c;font-size:12px;font-weight:700;cursor:pointer;font-family:'Heebo',sans-serif}
+.btn-ghost{background:transparent;border:1px solid #242424;border-radius:6px;padding:8px 13px;color:#555;font-size:12px;cursor:pointer;font-family:'Heebo',sans-serif}
+.section-label{font-size:10px;color:#c9a96e;letter-spacing:3px;margin-bottom:3px}
+.big-num{font-size:24px;font-weight:800;line-height:1}
+.muted{color:#555}
+.green{color:#2ecc71}
+.gold{color:#c9a96e}
+.red{color:#e74c3c}
+.orange{color:#e67e22}
+.scroll-pills{display:flex;gap:7px;overflow-x:auto;padding:13px 16px 0}
+.phase-header{padding:12px 16px 8px}
+.tasks-list{padding:0 16px 16px}
+.deadline-btn{background:transparent;border-radius:20px;padding:3px 10px;font-size:10px;cursor:pointer;font-family:'Heebo',sans-serif;border-width:1px;border-style:solid}
+.notif-banner{background:#161616;border:1px solid #c9a96e;border-radius:10px;padding:12px 14px;margin:12px 16px;display:flex;align-items:center;gap:10px;font-size:12px}
+.notif-banner button{margin-right:auto;background:#c9a96e;border:none;border-radius:6px;padding:5px 12px;font-size:11px;font-weight:700;cursor:pointer;color:#0c0c0c;font-family:'Heebo',sans-serif;flex-shrink:0}
+.timeline-spine{display:flex;flex-direction:column;align-items:center;width:36px;flex-shrink:0}
+.timeline-dot{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;z-index:1;border-width:2px;border-style:solid}
+.timeline-line{width:2px;flex:1;min-height:16px;margin:3px 0}
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+const STORAGE_KEY = "finklshtein-v3";
+const C = {bg:"#0c0c0c",surface:"#161616",border:"#242424",gold:"#c9a96e",text:"#e8dcc8",muted:"#555",green:"#2ecc71",red:"#e74c3c",orange:"#e67e22"};
+
+const DEFAULT_PHASES = [
+  {id:"name",label:"שם ורישום",emoji:"✍️",deadline:"2026-04-15",tasks:[
+    {id:"n1",text:"לסגור שם סופי לחנות",done:false},
+    {id:"n2",text:"לרשום דומיין",done:false},
+    {id:"n3",text:"לפתוח פרופיל אינסטגרם עסקי",done:false},
+    {id:"n4",text:'לפתוח תיק מע"מ (כבר יש עוסק פטור ✓)',done:true},
+    {id:"n5",text:"לפתוח חשבון בנק עסקי",done:false},
+  ]},
+  {id:"loan",label:"הלוואה",emoji:"🏦",deadline:"2026-05-01",tasks:[
+    {id:"l1",text:"להכין תיק להגשה (תכנון עסקי + תזרים) ✓",done:true},
+    {id:"l2",text:"ייעוץ קצר עם רואה חשבון",done:false},
+    {id:"l3",text:"פגישה עם פקיד עסקים בבנק",done:false},
+    {id:"l4",text:"להגיש בקשה להלוואה בערבות המדינה",done:false},
+    {id:"l5",text:"לוודא אישור + תנאים",done:false},
+  ]},
+  {id:"location",label:"מקום",emoji:"📍",deadline:"2026-05-15",tasks:[
+    {id:"lo1",text:'סיור בפלורנטין — מחירי שכ"ד',done:false},
+    {id:"lo2",text:"סיור בשוק הפשפשים / יפו",done:false},
+    {id:"lo3",text:"לצלצל על 3 נכסים לפחות",done:false},
+    {id:"lo4",text:"לבדוק רישיון עסק עם העירייה",done:false},
+    {id:"lo5",text:"לחתום על חוזה שכירות",done:false},
+    {id:"lo6",text:'חשמל + מים כלולים בשכ"ד?',done:false},
+  ]},
+  {id:"inventory",label:"מלאי",emoji:"📦",deadline:"2026-06-01",tasks:[
+    {id:"i1",text:"מפקד מלאי קיים (אקסל) ✓",done:true},
+    {id:"i2",text:"לצלם את המלאי הקיים",done:false},
+    {id:"i3",text:"לתמחר את המלאי",done:false},
+    {id:"i4",text:"לרכוש עגלת אופניים / ריקשה",done:false},
+    {id:"i5",text:"לרכוש מכונת כביסה + מייבש (יד שנייה)",done:false},
+    {id:"i6",text:"לבנות רשת ספקים",done:false},
+  ]},
+  {id:"setup",label:"הקמה",emoji:"🔧",deadline:"2026-07-15",tasks:[
+    {id:"s1",text:"ציוד תצוגה (מהרחוב ראשון)",done:false},
+    {id:"s2",text:"לסדר חלל + עיצוב",done:false},
+    {id:"s3",text:"מערכת POS (SumUp / iCount)",done:false},
+    {id:"s4",text:"ציוד צילום מוצרים (לייטבוקס)",done:false},
+    {id:"s5",text:"מצלמת אבטחה",done:false},
+    {id:"s6",text:"שלט / חזית",done:false},
+    {id:"s7",text:"ביטוח עסק",done:false},
+  ]},
+  {id:"digital",label:"דיגיטל",emoji:"📱",deadline:"2026-08-01",tasks:[
+    {id:"d1",text:"לבנות אתר תדמית בסיסי",done:false},
+    {id:"d2",text:"חנות ב-Discogs (וינייל)",done:false},
+    {id:"d3",text:"חנות ב-Vinted (ביגוד)",done:false},
+    {id:"d4",text:"9 פוסטים לאינסטגרם לפני פתיחה",done:false},
+    {id:"d5",text:"Stories יומיות מהכנה לפתיחה",done:false},
+  ]},
+  {id:"opening",label:"פתיחה",emoji:"🎉",deadline:"2026-09-01",tasks:[
+    {id:"o1",text:"לתכנן אירוע פתיחה עם מוזיקה",done:false},
+    {id:"o2",text:"פתיחה רכה לחברים/ות",done:false},
+    {id:"o3",text:"פתיחה רשמית לציבור",done:false},
+    {id:"o4",text:"לפרסם בכל הפלטפורמות",done:false},
+    {id:"o5",text:"לתכנן סדנה ראשונה",done:false},
+  ]},
+];
+
+const DEFAULT_BUDGET = [
+  {id:"b1",label:'שכ"ד (3 חודשים)',planned:17550,spent:0},
+  {id:"b2",label:"ריהוט + עיצוב",planned:1500,spent:0},
+  {id:"b3",label:"מלאי נוסף",planned:8000,spent:0},
+  {id:"b4",label:"עגלה / ריקשה",planned:3000,spent:0},
+  {id:"b5",label:"כביסה + מייבש",planned:2700,spent:0},
+  {id:"b6",label:"POS + ציוד",planned:2000,spent:0},
+  {id:"b7",label:"ביטוח עסק",planned:1500,spent:0},
+  {id:"b8",label:"שיווק + דיגיטל",planned:4000,spent:0},
+  {id:"b9",label:"רישום + משפטי",planned:2000,spent:0},
+  {id:"b10",label:"כרית נשימה",planned:5000,spent:0},
+];
+
+// ── State ──
+function loadState(){
+  try{const s=localStorage.getItem(STORAGE_KEY);if(s)return JSON.parse(s);}catch{}
+  return{phases:DEFAULT_PHASES,budget:DEFAULT_BUDGET,notes:"",openingDate:"2026-09-01",notifEnabled:false,notifDaysBefore:3,driveConnected:false};
+}
+let state=loadState();
+let currentTab="tasks";
+let currentPhase=0;
+let editingDeadline=null;
+let addingTask=false;
+
+function save(){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(state));}catch{}}
+
+// ── Helpers ──
+function daysUntil(d){return Math.ceil((new Date(d)-new Date())/86400000);}
+function fmtDate(d){return new Date(d).toLocaleDateString("he-IL",{day:"numeric",month:"short"});}
+function dcColor(d){
+  const n=daysUntil(d);
+  if(n<0)return C.red;if(n<14)return C.orange;if(n<45)return C.gold;return C.green;
+}
+function progressBar(value,max,color,height=4){
+  const pct=max>0?Math.min(100,Math.round(value/max*100)):0;
+  return `<div class="progress-bar" style="height:${height}px">
+    <div class="progress-fill" style="width:${pct}%;background:${color};height:${height}px"></div>
+  </div>`;
+}
+function totalDone(){return state.phases.reduce((a,p)=>a+p.tasks.filter(t=>t.done).length,0);}
+function totalTasks(){return state.phases.reduce((a,p)=>a+p.tasks.length,0);}
+function totalSpent(){return state.budget.reduce((a,i)=>a+(i.spent||0),0);}
+
+// ── Notifications ──
+async function requestNotifications(){
+  if(!("Notification" in window)){alert("הדפדפן שלך לא תומך בהתראות");return;}
+  const perm=await Notification.requestPermission();
+  if(perm==="granted"){
+    state.notifEnabled=true;save();scheduleNotifications();render();
+    new Notification("פינקלשטיין ✦",{body:"התראות מופעלות! תקבלי תזכורות לדדליינים.",icon:"data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>✦</text></svg>"});
+  }
+}
+
+function scheduleNotifications(){
+  if(!state.notifEnabled||Notification.permission!=="granted")return;
+  const days=state.notifDaysBefore||3;
+  state.phases.forEach(p=>{
+    const d=daysUntil(p.deadline);
+    const done=p.tasks.filter(t=>t.done).length;
+    if(d===days&&done<p.tasks.length){
+      setTimeout(()=>{
+        new Notification(`פינקלשטיין — ${p.label}`,{
+          body:`${days} ימים לדדליין: ${fmtDate(p.deadline)}. נשארו ${p.tasks.length-done} משימות.`,
+          icon:"data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>✦</text></svg>"
+        });
+      },100);
+    }
+  });
+}
+
+// ── Render ──
+function render(){
+  const td=totalDone(),tt=totalTasks(),pct=Math.round(td/tt*100);
+  const daysLeft=daysUntil(state.openingDate);
+  const dColor=daysLeft<60?C.red:daysLeft<120?C.gold:C.green;
+  const phase=state.phases[currentPhase];
+  const pDone=phase.tasks.filter(t=>t.done).length;
+  const pPct=Math.round(pDone/phase.tasks.length*100);
+  const pDays=daysUntil(phase.deadline);
+  const notifGranted="Notification" in window&&Notification.permission==="granted";
+
+  document.getElementById("app").innerHTML=`
+  <div class="header">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+      <div>
+        <div class="section-label">פרויקט חנות ✦</div>
+        <div style="font-size:20px;font-weight:800;letter-spacing:-0.5px">פינקלשטיין</div>
+      </div>
+      <div style="display:flex;flex-direction:column;align-items:flex-end;gap:5px">
+        <div style="text-align:center;background:${C.bg};border:1px solid ${dColor};border-radius:10px;padding:7px 14px">
+          <div class="big-num" style="color:${dColor}">${daysLeft}</div>
+          <div style="font-size:9px;color:${C.muted};margin-top:2px">ימים לפתיחה</div>
+        </div>
+        ${state.driveConnected
+          ? `<div style="display:flex;align-items:center;gap:6px">
+               <span id="sync-status" style="font-size:9px;color:#2ecc71">מסונכרן ✓</span>
+               <button onclick="syncToDrive()" style="font-size:9px;background:transparent;border:1px solid #242424;border-radius:10px;padding:2px 7px;color:#555;cursor:pointer;font-family:'Heebo',sans-serif">↻</button>
+             </div>`
+          : `<button onclick="connectDrive()" style="font-size:10px;background:transparent;border:1px solid #c9a96e;border-radius:10px;padding:4px 9px;color:#c9a96e;cursor:pointer;font-family:'Heebo',sans-serif">☁ Drive</button>`
+        }
+      </div>
+    </div>
+    <div style="display:flex;justify-content:space-between;margin-bottom:5px">
+      <span style="font-size:10px;color:${C.muted}">${td}/${tt} משימות</span>
+      <span style="font-size:10px;color:${C.gold}">${pct}%</span>
+    </div>
+    ${progressBar(td,tt,C.gold)}
+  </div>
+
+  <div class="tabs">
+    ${[["tasks","✓","משימות"],["timeline","◈","ציר זמן"],["budget","₪","תקציב"],["notes","✎","הערות"]].map(([id,ic,lb])=>
+      `<button class="tab-btn ${currentTab===id?"active":""}" onclick="switchTab('${id}')">${ic} ${lb}</button>`
+    ).join("")}
+  </div>
+
+  <div class="content">
+    ${!state.notifEnabled&&!notifGranted?`
+    <div class="notif-banner">
+      <span>🔔</span>
+      <span>רוצה תזכורות לדדליינים?</span>
+      <button onclick="requestNotifications()">הפעל</button>
+    </div>`:""}
+
+    ${currentTab==="tasks"?renderTasks(phase,pDone,pPct,pDays):""}
+    ${currentTab==="timeline"?renderTimeline():""}
+    ${currentTab==="budget"?renderBudget():""}
+    ${currentTab==="notes"?renderNotes():""}
+  </div>`;
+
+  // bind events
+  document.querySelectorAll(".task-row").forEach(el=>{
+    el.onclick=()=>{toggleTask(el.dataset.pid,el.dataset.tid);};
+  });
+  const addInput=document.getElementById("new-task-input");
+  if(addInput){addInput.onkeydown=e=>{if(e.key==="Enter")submitNewTask();};}
+  document.querySelectorAll(".dl-input").forEach(el=>{
+    el.onchange=e=>{updateDeadline(el.dataset.pid,e.target.value);};
+  });
+  document.querySelectorAll(".spent-input").forEach(el=>{
+    el.oninput=e=>{updateSpent(el.dataset.id,e.target.value);};
+  });
+  document.getElementById("notes-area")?.addEventListener("input",e=>{
+    state.notes=e.target.value;save();
+  });
+  document.getElementById("opening-date")?.addEventListener("change",e=>{
+    state.openingDate=e.target.value;save();render();
+  });
+  document.getElementById("notif-days")?.addEventListener("change",e=>{
+    state.notifDaysBefore=parseInt(e.target.value)||3;save();
+  });
+}
+
+function renderTasks(phase,pDone,pPct,pDays){
+  const dc=dcColor(phase.deadline);
+  return `
+  <div class="scroll-pills">
+    ${state.phases.map((p,i)=>{
+      const d=p.tasks.filter(t=>t.done).length;
+      const done100=d===p.tasks.length;
+      return `<button class="pill ${currentPhase===i?"active":done100?"done":""}" onclick="switchPhase(${i})">
+        ${p.emoji} ${p.label}
+        <span style="font-size:9px;background:${currentPhase===i?"rgba(0,0,0,0.15)":"#242424"};border-radius:10px;padding:1px 5px">${d}/${p.tasks.length}</span>
+      </button>`;
+    }).join("")}
+  </div>
+
+  <div class="phase-header">
+    <div class="card" style="margin-bottom:0">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <span style="font-size:14px;font-weight:700">${phase.emoji} ${phase.label}</span>
+        <div style="display:flex;align-items:center;gap:8px">
+          ${editingDeadline===phase.id
+            ?`<input type="date" class="dl-input input" data-pid="${phase.id}" value="${phase.deadline}" style="width:130px;font-size:11px;padding:4px 8px">`
+            :`<button class="deadline-btn" onclick="toggleDeadline('${phase.id}')" style="border-color:${dc};color:${dc}">
+                ${pDays<0?"עבר!":pDays+" יום"} · ${fmtDate(phase.deadline)}
+              </button>`
+          }
+          <span class="gold" style="font-size:11px">${pPct}%</span>
+        </div>
+      </div>
+      ${progressBar(pDone,phase.tasks.length,pPct===100?C.green:C.gold)}
+    </div>
+  </div>
+
+  <div class="tasks-list">
+    ${phase.tasks.map(t=>`
+      <div class="task-row ${t.done?"done":""}" data-pid="${phase.id}" data-tid="${t.id}">
+        <div class="check ${t.done?"done":""}">${t.done?"✓":""}</div>
+        <span class="task-text ${t.done?"done":""}">${t.text}</span>
+      </div>`).join("")}
+
+    ${addingTask?`
+      <div style="background:${C.surface};border:1px solid ${C.gold};border-radius:10px;padding:12px;margin-top:6px">
+        <input id="new-task-input" class="input" placeholder="משימה חדשה..." style="margin-bottom:8px" autofocus>
+        <div style="display:flex;gap:7px">
+          <button class="btn-gold" onclick="submitNewTask()" style="flex:1">הוסף</button>
+          <button class="btn-ghost" onclick="cancelAddTask()">ביטול</button>
+        </div>
+      </div>`
+    :`<button onclick="startAddTask()" style="width:100%;padding:12px;margin-top:6px;background:transparent;border:1px dashed ${C.border};border-radius:10px;color:${C.muted};font-size:12px;cursor:pointer;font-family:'Heebo',sans-serif">+ הוסף משימה</button>`}
+  </div>`;
+}
+
+function renderTimeline(){
+  return `<div style="padding:16px 16px 80px">
+    <div style="font-size:10px;color:${C.muted};text-align:center;margin-bottom:14px">לחצי על תאריך לעריכה</div>
+    ${state.phases.map((p,i)=>{
+      const done=p.tasks.filter(t=>t.done).length;
+      const pct=Math.round(done/p.tasks.length*100);
+      const d=daysUntil(p.deadline);
+      const dc=dcColor(p.deadline);
+      const isLast=i===state.phases.length-1;
+      const dotBg=pct===100?C.green:pct>0?C.gold:C.surface;
+      const dotBorder=pct===100?C.green:pct>0?C.gold:C.border;
+      return `<div style="display:flex;gap:0">
+        <div class="timeline-spine">
+          <div class="timeline-dot" style="background:${dotBg};border-color:${dotBorder}">${pct===100?"✓":p.emoji}</div>
+          ${!isLast?`<div class="timeline-line" style="background:${pct===100?C.green:C.border}"></div>`:""}
+        </div>
+        <div style="flex:1;padding-right:12px;padding-bottom:${isLast?0:10}px">
+          <div class="card" style="margin-bottom:2px">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+              <span style="font-size:13px;font-weight:700">${p.label}</span>
+              <button class="deadline-btn" onclick="toggleDeadline('${p.id}')" style="border-color:${dc};color:${dc}">
+                ${fmtDate(p.deadline)} · ${d<0?"עבר":(d+"י׳")}
+              </button>
+            </div>
+            ${editingDeadline===p.id
+              ?`<input type="date" class="dl-input input" data-pid="${p.id}" value="${p.deadline}" style="width:100%;font-size:12px;margin-bottom:8px">`
+              :""}
+            <div style="display:flex;justify-content:space-between;font-size:10px;color:${C.muted};margin-bottom:5px">
+              <span>${done}/${p.tasks.length} משימות</span>
+              <span style="color:${pct===100?C.green:C.muted}">${pct}%</span>
+            </div>
+            ${progressBar(done,p.tasks.length,pct===100?C.green:C.gold,3)}
+          </div>
+        </div>
+      </div>`;
+    }).join("")}
+
+    <div class="card" style="border-color:${C.gold};margin-top:16px">
+      <div style="font-size:11px;color:${C.gold};margin-bottom:8px">🎉 תאריך פתיחה</div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+        <span style="font-size:20px;font-weight:800">${fmtDate(state.openingDate)}</span>
+        <input id="opening-date" type="date" value="${state.openingDate}" style="background:${C.bg};border:1px solid ${C.border};border-radius:6px;padding:5px 9px;color:${C.text};font-size:11px;font-family:'Heebo',sans-serif">
+      </div>
+    </div>
+
+    ${state.notifEnabled?`
+    <div class="card" style="margin-top:10px">
+      <div style="font-size:11px;color:${C.gold};margin-bottom:8px">🔔 תזכורות</div>
+      <div style="display:flex;align-items:center;gap:10px;font-size:12px">
+        <span>להזכיר</span>
+        <select id="notif-days" style="background:${C.bg};border:1px solid ${C.border};border-radius:6px;padding:5px;color:${C.text};font-size:12px;font-family:'Heebo',sans-serif">
+          ${[1,2,3,5,7].map(n=>`<option value="${n}" ${state.notifDaysBefore===n?"selected":""}>${n} ימים לפני</option>`).join("")}
+        </select>
+        <span>הדדליין</span>
+      </div>
+    </div>`:""}
+  </div>`;
+}
+
+function renderBudget(){
+  const spent=totalSpent();
+  const planned=state.budget.reduce((a,i)=>a+i.planned,0);
+  return `<div style="padding:16px 16px 80px">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;margin-bottom:12px">
+        <div>
+          <div style="font-size:9px;color:${C.muted};margin-bottom:2px">הלוואה</div>
+          <div class="big-num gold">75,000 ₪</div>
+        </div>
+        <div style="text-align:left">
+          <div style="font-size:9px;color:${C.muted};margin-bottom:2px">הוצאה בפועל</div>
+          <div class="big-num" style="color:${spent>75000?C.red:C.text}">${spent.toLocaleString()} ₪</div>
+        </div>
+      </div>
+      ${progressBar(spent,75000,spent>75000?C.red:C.green)}
+      <div style="margin-top:7px;font-size:10px;color:${C.muted};text-align:center">נותר: ${(75000-spent).toLocaleString()} ₪</div>
+    </div>
+
+    ${state.budget.map(item=>{
+      const over=(item.spent||0)>item.planned;
+      return `<div class="card">
+        <div style="display:flex;justify-content:space-between;margin-bottom:7px">
+          <span style="font-size:13px">${item.label}</span>
+          <span style="font-size:10px;color:${C.muted}">${item.planned.toLocaleString()} ₪</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:${(item.spent||0)>0?6:0}px">
+          <span style="font-size:10px;color:${C.muted};flex-shrink:0">שולם:</span>
+          <input type="number" class="spent-input input" data-id="${item.id}" value="${item.spent||""}" placeholder="0" style="flex:1;direction:ltr;text-align:left">
+          <span style="font-size:10px;color:${C.muted}">₪</span>
+          ${(item.spent||0)>0?`<span style="font-size:9px;padding:2px 7px;border-radius:20px;background:${over?"#1a0a0a":"#0a1a0a"};color:${over?C.red:C.green};border:1px solid ${over?C.red:C.green};flex-shrink:0">${over?"חריגה":"✓"}</span>`:""}
+        </div>
+        ${(item.spent||0)>0?progressBar(item.spent,item.planned,over?C.red:C.gold,3):""}
+      </div>`;
+    }).join("")}
+  </div>`;
+}
+
+function renderNotes(){
+  return `<div style="padding:16px 16px 80px">
+    <textarea id="notes-area" placeholder="רעיונות, שמות, תזכורות, שאלות לבנק...&#10;&#10;הכל נשמר אוטומטית." style="width:100%;min-height:420px;background:${C.surface};border:1px solid ${C.border};border-radius:12px;padding:16px;color:${C.text};font-size:14px;font-family:'Heebo',sans-serif;line-height:1.75;resize:none;outline:none;box-sizing:border-box">${state.notes}</textarea>
+    <div style="margin-top:6px;font-size:10px;color:#2a2a2a;text-align:center">נשמר אוטומטית</div>
+  </div>`;
+}
+
+// ── Actions ──
+function switchTab(t){currentTab=t;editingDeadline=null;addingTask=false;render();}
+function switchPhase(i){currentPhase=i;editingDeadline=null;addingTask=false;render();}
+function toggleDeadline(pid){editingDeadline=editingDeadline===pid?null:pid;render();}
+function toggleTask(pid,tid){
+  state.phases=state.phases.map(p=>p.id===pid?{...p,tasks:p.tasks.map(t=>t.id===tid?{...t,done:!t.done}:t)}:p);
+  save();render();
+}
+function updateDeadline(pid,val){
+  state.phases=state.phases.map(p=>p.id===pid?{...p,deadline:val}:p);
+  editingDeadline=null;save();scheduleNotifications();render();
+}
+function updateSpent(id,val){
+  state.budget=state.budget.map(i=>i.id===id?{...i,spent:Number(val)||0}:i);
+  save();
+}
+function startAddTask(){addingTask=true;render();}
+function cancelAddTask(){addingTask=false;render();}
+function submitNewTask(){
+  const input=document.getElementById("new-task-input");
+  if(!input||!input.value.trim())return;
+  const pid=state.phases[currentPhase].id;
+  state.phases=state.phases.map(p=>p.id===pid?{...p,tasks:[...p.tasks,{id:"c"+Date.now(),text:input.value.trim(),done:false}]}:p);
+  addingTask=false;save();render();
+}
+
+// ── Google Drive Sync ──
+const CLIENT_ID = "99438516764-rpuvj1fn25f6pikjm1en5o9edaldf2oi.apps.googleusercontent.com";
+const SCOPES = "https://www.googleapis.com/auth/drive.appdata";
+const FILE_NAME = "finklshtein-data.json";
+let driveFileId = localStorage.getItem("drive_file_id") || null;
+let tokenClient = null;
+let gapiReady = false;
+let gisReady = false;
+let isSyncing = false;
+let syncTimeout = null;
+
+function syncStatus(msg, color="#c9a96e") {
+  const el = document.getElementById("sync-status");
+  if (el) { el.textContent = msg; el.style.color = color; }
+}
+
+// Load GAPI
+function loadGapi() {
+  return new Promise(resolve => {
+    const s = document.createElement("script");
+    s.src = "https://apis.google.com/js/api.js";
+    s.onload = () => gapi.load("client", async () => {
+      await gapi.client.init({ discoveryDocs: ["https://www.googleapis.com/discovery/v1/apis/drive/v3/rest"] });
+      gapiReady = true; resolve();
+    });
+    document.head.appendChild(s);
+  });
+}
+
+// Load GIS
+function loadGis() {
+  return new Promise(resolve => {
+    const s = document.createElement("script");
+    s.src = "https://accounts.google.com/gsi/client";
+    s.onload = () => {
+      tokenClient = google.accounts.oauth2.initTokenClient({
+        client_id: CLIENT_ID, scope: SCOPES,
+        callback: async (resp) => {
+          if (resp.error) { syncStatus("שגיאת התחברות ✗", "#e74c3c"); return; }
+          state.driveConnected = true;
+          localStorage.setItem("drive_token", resp.access_token);
+          save(); await syncToDrive(); render();
+        }
+      });
+      gisReady = true; resolve();
+    };
+    document.head.appendChild(s);
+  });
+}
+
+async function connectDrive() {
+  if (!gapiReady || !gisReady) { syncStatus("טוען..."); return; }
+  const saved = localStorage.getItem("drive_token");
+  if (saved) { gapi.client.setToken({ access_token: saved }); await syncToDrive(); return; }
+  tokenClient.requestAccessToken({ prompt: "consent" });
+}
+
+async function syncToDrive() {
+  if (!gapiReady || !state.driveConnected || isSyncing) return;
+  isSyncing = true;
+  syncStatus("מסנכרן...", "#c9a96e");
+  try {
+    const content = JSON.stringify(state);
+    const boundary = "-------314159265358979";
+    const ct = "application/json";
+    if (!driveFileId) {
+      // Search for existing file
+      const list = await gapi.client.drive.files.list({ spaces: "appDataFolder", q: `name='${FILE_NAME}'`, fields: "files(id)" });
+      if (list.result.files.length > 0) {
+        driveFileId = list.result.files[0].id;
+        localStorage.setItem("drive_file_id", driveFileId);
+      }
+    }
+    if (driveFileId) {
+      // Update
+      await gapi.client.request({
+        path: `/upload/drive/v3/files/${driveFileId}`,
+        method: "PATCH",
+        params: { uploadType: "media" },
+        headers: { "Content-Type": ct },
+        body: content
+      });
+    } else {
+      // Create
+      const meta = JSON.stringify({ name: FILE_NAME, parents: ["appDataFolder"] });
+      const body = `--${boundary}\r\nContent-Type: application/json\r\n\r\n${meta}\r\n--${boundary}\r\nContent-Type: ${ct}\r\n\r\n${content}\r\n--${boundary}--`;
+      const res = await gapi.client.request({
+        path: "/upload/drive/v3/files",
+        method: "POST",
+        params: { uploadType: "multipart" },
+        headers: { "Content-Type": `multipart/related; boundary="${boundary}"` },
+        body
+      });
+      driveFileId = res.result.id;
+      localStorage.setItem("drive_file_id", driveFileId);
+    }
+    syncStatus("מסונכרן ✓ " + new Date().toLocaleTimeString("he-IL",{hour:"2-digit",minute:"2-digit"}), "#2ecc71");
+  } catch(e) {
+    if (e.status === 401) {
+      localStorage.removeItem("drive_token");
+      state.driveConnected = false; save();
+      syncStatus("פג תוקף — התחברי מחדש", "#e67e22");
+    } else {
+      syncStatus("שגיאת סנכרון ✗", "#e74c3c");
+    }
+  }
+  isSyncing = false;
+}
+
+async function loadFromDrive() {
+  if (!gapiReady || !driveFileId) return;
+  try {
+    const res = await gapi.client.drive.files.get({ fileId: driveFileId, alt: "media" });
+    const remote = JSON.parse(res.body);
+    state = { ...state, ...remote };
+    save(); render();
+    syncStatus("נטען מ-Drive ✓", "#2ecc71");
+  } catch(e) { syncStatus("שגיאת טעינה", "#e74c3c"); }
+}
+
+// Debounced sync on every save
+const origSave = save;
+function save() {
+  origSave();
+  if (state.driveConnected) {
+    clearTimeout(syncTimeout);
+    syncTimeout = setTimeout(syncToDrive, 1500);
+  }
+}
+
+// Init Drive
+Promise.all([loadGapi(), loadGis()]).then(async () => {
+  if (state.driveConnected && localStorage.getItem("drive_token")) {
+    gapi.client.setToken({ access_token: localStorage.getItem("drive_token") });
+    await loadFromDrive();
+  }
+});
+
+// Init
+scheduleNotifications();
+render();
+</script>
+</body>
+</html>
